@@ -1,0 +1,18 @@
+version: "2"
+sql:
+  - engine: "postgresql"
+    schema: "migrations"
+    queries:
+      - "internal/modules/identity/queries.sql"
+      - "internal/modules/accounting/queries.sql"
+      - "internal/modules/hrm/queries.sql"
+      - "internal/modules/inventory/queries.sql"
+    gen:
+      go:
+        package: "dbgen"
+        out: "internal/platform/db/gen"
+        sql_package: "pgx/v5"
+        emit_json_tags: true
+        emit_interface: true
+        emit_empty_slices: true
+

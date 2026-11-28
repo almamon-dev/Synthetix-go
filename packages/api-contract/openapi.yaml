@@ -1,0 +1,1236 @@
+openapi: 3.0.3
+info:
+  title: Synthetix Multi-Tenant SaaS ERP API
+  version: 0.2.0
+servers:
+  - url: http://localhost:8088/api/v1
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  parameters:
+    TenantHeader:
+      in: header
+      name: X-Tenant-ID
+      required: false
+      description: Active tenant UUID (automatically injected by createErpApiClient middleware)
+      schema:
+        type: string
+        format: uuid
+  schemas:
+    UserSummary:
+      type: object
+      required: [id, email, full_name, is_platform_admin]
+      properties:
+        id: { type: string, format: uuid }
+        email: { type: string, format: email }
+        full_name: { type: string }
+        is_platform_admin: { type: boolean }
+    TenantSummary:
+      type: object
+      required: [id, name, slug, subdomain, custom_domain, logo_url, brand_color, plan, status, currency, role_name, enabled_modules]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        slug: { type: string }
+        subdomain: { type: string }
+        custom_domain: { type: string }
+        logo_url: { type: string }
+        brand_color: { type: string }
+        plan: { type: string }
+        status: { type: string }
+        currency: { type: string }
+        role_name: { type: string }
+        enabled_modules:
+          type: array
+          items: { type: string }
+    TenantUsage:
+      type: object
+      required: [users_count, branches_count, employees_count, products_count, vouchers_count]
+      properties:
+        users_count: { type: integer }
+        branches_count: { type: integer }
+        employees_count: { type: integer }
+        products_count: { type: integer }
+        vouchers_count: { type: integer }
+    TenantProfile:
+      type: object
+      required: [id, name, slug, subdomain, custom_domain, logo_url, brand_color, contact_email, contact_phone, address, tax_id, plan, status, currency, timezone, enabled_modules, max_users, max_branches, max_employees, max_products, usage, created_at]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        slug: { type: string }
+        subdomain: { type: string }
+        custom_domain: { type: string }
+        logo_url: { type: string }
+        brand_color: { type: string }
+        contact_email: { type: string }
+        contact_phone: { type: string }
+        address: { type: string }
+        tax_id: { type: string }
+        plan: { type: string }
+        status: { type: string }
+        currency: { type: string }
+        timezone: { type: string }
+        enabled_modules:
+          type: array
+          items: { type: string }
+        max_users: { type: integer }
+        max_branches: { type: integer }
+        max_employees: { type: integer }
+        max_products: { type: integer }
+        usage: { $ref: "#/components/schemas/TenantUsage" }
+        created_at: { type: string, format: date-time }
+    SuperAdminTenant:
+      type: object
+      required: [id, name, slug, subdomain, custom_domain, contact_email, plan, status, currency, mrr_cents, user_count, branch_count, max_users, max_branches, enabled_modules, tenant_module_overrides, current_period_end, created_at]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        slug: { type: string }
+        subdomain: { type: string }
+        custom_domain: { type: string }
+        contact_email: { type: string }
+        plan: { type: string }
+        status: { type: string }
+        currency: { type: string }
+        mrr_cents: { type: integer }
+        user_count: { type: integer }
+        branch_count: { type: integer }
+        max_users: { type: integer }
+        max_branches: { type: integer }
+        enabled_modules:
+          type: array
+          items: { type: string }
+        tenant_module_overrides:
+          type: object
+          additionalProperties: { type: boolean }
+        current_period_end: { type: string, format: date-time }
+        created_at: { type: string, format: date-time }
+    AdminOverview:
+      type: object
+      required: [mrr_cents, arr_cents, mrr_trend_pct, total_tenants, active_tenants, trial_tenants, suspended_tenants, archived_tenants, churn_rate_pct, monthly_revenue, module_adoption, recent_events]
+      properties:
+        mrr_cents: { type: integer }
+        arr_cents: { type: integer }
+        mrr_trend_pct: { type: number }
+        total_tenants: { type: integer }
+        active_tenants: { type: integer }
+        trial_tenants: { type: integer }
+        suspended_tenants: { type: integer }
+        archived_tenants: { type: integer }
+        churn_rate_pct: { type: number }
+        monthly_revenue:
+          type: array
+          items:
+            type: object
+            required: [month, revenue_cents, signups]
+            properties:
+              month: { type: string }
+              revenue_cents: { type: integer }
+              signups: { type: integer }
+        module_adoption:
+          type: array
+          items:
+            type: object
+            required: [module, count, pct]
+            properties:
+              module: { type: string }
+              count: { type: integer }
+              pct: { type: number }
+        recent_events:
+          type: array
+          items:
+            type: object
+            required: [id, kind, tenant_name, description, amount_cents, occurred_at]
+            properties:
+              id: { type: string }
+              kind: { type: string }
+              tenant_name: { type: string }
+              description: { type: string }
+              amount_cents: { type: integer }
+              occurred_at: { type: string, format: date-time }
+    Plan:
+      type: object
+      required: [id, code, name, description, monthly_price_cents, annual_price_cents, max_users, max_branches, max_employees, max_products, included_modules, is_active, subscriber_count]
+      properties:
+        id: { type: string, format: uuid }
+        code: { type: string }
+        name: { type: string }
+        description: { type: string }
+        monthly_price_cents: { type: integer }
+        annual_price_cents: { type: integer }
+        max_users: { type: integer }
+        max_branches: { type: integer }
+        max_employees: { type: integer }
+        max_products: { type: integer }
+        included_modules:
+          type: array
+          items: { type: string }
+        is_active: { type: boolean }
+        subscriber_count: { type: integer }
+    BillingEvent:
+      type: object
+      required: [id, tenant_id, tenant_name, event_type, amount_cents, currency, description, occurred_at]
+      properties:
+        id: { type: string, format: uuid }
+        tenant_id: { type: string, format: uuid }
+        tenant_name: { type: string }
+        event_type: { type: string }
+        amount_cents: { type: integer }
+        currency: { type: string }
+        description: { type: string }
+        occurred_at: { type: string, format: date-time }
+    SystemHealth:
+      type: object
+      required: [postgres_ok, postgres_latency_ms, redis_ok, redis_latency_ms, goroutines, memory_alloc_mb, cpu_cores, audit_logs_count, server_time]
+      properties:
+        postgres_ok: { type: boolean }
+        postgres_latency_ms: { type: integer }
+        redis_ok: { type: boolean }
+        redis_latency_ms: { type: integer }
+        goroutines: { type: integer }
+        memory_alloc_mb: { type: number }
+        cpu_cores: { type: integer }
+        audit_logs_count: { type: integer }
+        server_time: { type: string, format: date-time }
+    Branch:
+      type: object
+      required: [id, code, name, address, phone, email, is_headquarters, is_active, created_at]
+      properties:
+        id: { type: string, format: uuid }
+        code: { type: string }
+        name: { type: string }
+        address: { type: string }
+        phone: { type: string }
+        email: { type: string }
+        is_headquarters: { type: boolean }
+        is_active: { type: boolean }
+        created_at: { type: string, format: date-time }
+    AuthResponse:
+      type: object
+      required: [access_token, refresh_token, expires_at, user, tenants]
+      properties:
+        access_token: { type: string }
+        refresh_token: { type: string }
+        expires_at: { type: string, format: date-time }
+        user: { $ref: "#/components/schemas/UserSummary" }
+        tenants:
+          type: array
+          items: { $ref: "#/components/schemas/TenantSummary" }
+    Account:
+      type: object
+      required: [id, code, name, type, is_active, total_debit_cents, total_credit_cents]
+      properties:
+        id: { type: string, format: uuid }
+        code: { type: string }
+        name: { type: string }
+        type: { type: string, enum: [asset, liability, equity, revenue, expense] }
+        is_active: { type: boolean }
+        total_debit_cents: { type: integer }
+        total_credit_cents: { type: integer }
+    VoucherLine:
+      type: object
+      required: [id, account_id, account_code, account_name, debit_cents, credit_cents, memo]
+      properties:
+        id: { type: string, format: uuid }
+        account_id: { type: string, format: uuid }
+        account_code: { type: string }
+        account_name: { type: string }
+        debit_cents: { type: integer }
+        credit_cents: { type: integer }
+        memo: { type: string }
+    Voucher:
+      type: object
+      required: [id, voucher_no, entry_date, description, status, created_at, lines]
+      properties:
+        id: { type: string, format: uuid }
+        voucher_no: { type: string }
+        entry_date: { type: string }
+        description: { type: string }
+        status: { type: string }
+        created_at: { type: string, format: date-time }
+        lines:
+          type: array
+          items: { $ref: "#/components/schemas/VoucherLine" }
+    Employee:
+      type: object
+      required: [id, employee_code, full_name, email, designation, department_name, base_salary_cents, hire_date, status]
+      properties:
+        id: { type: string, format: uuid }
+        employee_code: { type: string }
+        full_name: { type: string }
+        email: { type: string }
+        designation: { type: string }
+        department_id: { type: string, format: uuid }
+        department_name: { type: string }
+        base_salary_cents: { type: integer }
+        hire_date: { type: string }
+        status: { type: string }
+    PayrollRun:
+      type: object
+      required: [id, period_start, period_end, status, total_gross_cents, total_net_cents, created_at]
+      properties:
+        id: { type: string, format: uuid }
+        period_start: { type: string }
+        period_end: { type: string }
+        status: { type: string }
+        total_gross_cents: { type: integer }
+        total_net_cents: { type: integer }
+        created_at: { type: string, format: date-time }
+    Warehouse:
+      type: object
+      required: [id, code, name, location, is_active]
+      properties:
+        id: { type: string, format: uuid }
+        code: { type: string }
+        name: { type: string }
+        location: { type: string }
+        is_active: { type: boolean }
+    Product:
+      type: object
+      required: [id, sku, name, unit, unit_price_cents, cost_price_cents, reorder_level, is_active, total_quantity]
+      properties:
+        id: { type: string, format: uuid }
+        sku: { type: string }
+        name: { type: string }
+        unit: { type: string }
+        unit_price_cents: { type: integer }
+        cost_price_cents: { type: integer }
+        reorder_level: { type: integer }
+        is_active: { type: boolean }
+        total_quantity: { type: integer }
+    StockMovement:
+      type: object
+      required: [id, warehouse_id, warehouse_name, product_id, sku, product_name, type, quantity, reference, created_at]
+      properties:
+        id: { type: string, format: uuid }
+        warehouse_id: { type: string, format: uuid }
+        warehouse_name: { type: string }
+        product_id: { type: string, format: uuid }
+        sku: { type: string }
+        product_name: { type: string }
+        type: { type: string, enum: [in, out, adjustment] }
+        quantity: { type: integer }
+        reference: { type: string }
+        created_at: { type: string, format: date-time }
+    TenantMember:
+      type: object
+      required: [id, user_id, email, full_name, role_id, role_name, status, joined_at]
+      properties:
+        id: { type: string, format: uuid }
+        user_id: { type: string, format: uuid }
+        email: { type: string }
+        full_name: { type: string }
+        role_id: { type: string, format: uuid }
+        role_name: { type: string }
+        status: { type: string }
+        joined_at: { type: string, format: date-time }
+    Role:
+      type: object
+      required: [id, name, description, is_system]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        description: { type: string }
+        is_system: { type: boolean }
+    SubscriptionSummary:
+      type: object
+      required: [id, plan_id, plan_code, plan_name, status, current_period_end, grace_period_days, days_remaining, in_grace_period, is_expired]
+      properties:
+        id: { type: string, format: uuid }
+        plan_id: { type: string, format: uuid }
+        plan_code: { type: string }
+        plan_name: { type: string }
+        status: { type: string }
+        current_period_end: { type: string, format: date-time }
+        grace_period_days: { type: integer }
+        days_remaining: { type: integer }
+        in_grace_period: { type: boolean }
+        is_expired: { type: boolean }
+    PlanOption:
+      type: object
+      required: [id, code, name, description, monthly_price_cents, annual_price_cents, max_users, max_branches, included_modules]
+      properties:
+        id: { type: string, format: uuid }
+        code: { type: string }
+        name: { type: string }
+        description: { type: string }
+        monthly_price_cents: { type: integer }
+        annual_price_cents: { type: integer }
+        max_users: { type: integer }
+        max_branches: { type: integer }
+        included_modules:
+          type: array
+          items: { type: string }
+    SubscriptionInvoice:
+      type: object
+      required: [id, tenant_id, plan_id, plan_name, amount, payment_method, receipt_url, status, billing_cycle, created_at]
+      properties:
+        id: { type: string, format: uuid }
+        tenant_id: { type: string, format: uuid }
+        plan_id: { type: string, format: uuid }
+        plan_name: { type: string }
+        amount: { type: integer }
+        payment_method: { type: string, enum: [gateway, bank_transfer] }
+        receipt_url: { type: string }
+        status: { type: string, enum: [pending, paid, rejected] }
+        billing_cycle: { type: string, enum: [monthly, yearly] }
+        created_at: { type: string, format: date-time }
+        paid_at: { type: string, format: date-time }
+    AdminSubscriptionInvoice:
+      type: object
+      required: [id, tenant_id, tenant_name, plan_id, plan_name, amount, payment_method, receipt_url, status, billing_cycle, created_at]
+      properties:
+        id: { type: string, format: uuid }
+        tenant_id: { type: string, format: uuid }
+        tenant_name: { type: string }
+        plan_id: { type: string, format: uuid }
+        plan_name: { type: string }
+        amount: { type: integer }
+        payment_method: { type: string, enum: [gateway, bank_transfer] }
+        receipt_url: { type: string }
+        status: { type: string, enum: [pending, paid, rejected] }
+        billing_cycle: { type: string, enum: [monthly, yearly] }
+        created_at: { type: string, format: date-time }
+        paid_at: { type: string, format: date-time }
+    BillingStatusResponse:
+      type: object
+      required: [subscription, plans, invoices]
+      properties:
+        subscription: { $ref: "#/components/schemas/SubscriptionSummary" }
+        plans:
+          type: array
+          items: { $ref: "#/components/schemas/PlanOption" }
+        invoices:
+          type: array
+          items: { $ref: "#/components/schemas/SubscriptionInvoice" }
+paths:
+  /auth/register-tenant:
+    post:
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [full_name, email, password, company_name]
+              properties:
+                full_name: { type: string }
+                email: { type: string }
+                password: { type: string }
+                company_name: { type: string }
+                currency: { type: string }
+                plan: { type: string }
+      responses:
+        "201":
+          description: Tenant registered with 14-day trial
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: "#/components/schemas/AuthResponse" }
+  /auth/me:
+    get:
+      security: [{ bearerAuth: [] }]
+      responses:
+        "200":
+          description: Current user and workspaces
+  /auth/register:
+    post:
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [full_name, email, password, company_name]
+              properties:
+                full_name: { type: string }
+                email: { type: string }
+                password: { type: string }
+                company_name: { type: string }
+                currency: { type: string }
+                plan: { type: string, enum: [starter, growth, enterprise] }
+                subdomain: { type: string }
+                contact_phone: { type: string }
+      responses:
+        "201":
+          description: Registered
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: "#/components/schemas/AuthResponse" }
+  /auth/login:
+    post:
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              properties:
+                email: { type: string }
+                password: { type: string }
+      responses:
+        "200":
+          description: Authenticated
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: "#/components/schemas/AuthResponse" }
+  /tenants:
+    get:
+      security: [{ bearerAuth: [] }]
+      responses:
+        "200":
+          description: User tenants
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: array
+                    items: { $ref: "#/components/schemas/TenantSummary" }
+    post:
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]
+              properties:
+                name: { type: string }
+                currency: { type: string }
+                plan: { type: string }
+                subdomain: { type: string }
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: "#/components/schemas/TenantSummary" }
+  /identity/tenant:
+    get:
+      security: [{ bearerAuth: [] }]
+      parameters: [{ $ref: "#/components/parameters/TenantHeader" }]
+      responses:
+        "200":
+          description: Tenant profile and usage
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: "#/components/schemas/TenantProfile" }
+    put:
+      security: [{ bearerAuth: [] }]
+      parameters: [{ $ref: "#/components/parameters/TenantHeader" }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]
+              properties:
+                name: { type: string }
+                subdomain: { type: string }
+                custom_domain: { type: string }
+                logo_url: { type: string }
+                brand_color: { type: string }
+                contact_email: { type: string }
+                contact_phone: { type: string }
+                address: { type: string }
+                tax_id: { type: string }
+                currency: { type: string }
+                timezone: { type: string }
+      responses:
+        "200":
+          description: Updated
+  /identity/tenant/offboard:
+    post:
+      security: [{ bearerAuth: [] }]
+      parameters: [{ $ref: "#/components/parameters/TenantHeader" }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [reason]
+              properties:
+                reason: { type: string }
+      responses:
+        "200":
+          description: Archived
+  /identity/branches:
+    get:
+      security: [{ bearerAuth: [] }]
+      parameters: [{ $ref: "#/components/parameters/TenantHeader" }]
+      responses:
+        "200":
+          description: Branches
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: array
+                    items: { $ref: "#/components/schemas/Branch" }
+    post:
+      security: [{ bearerAuth: [] }]
+      parameters: [{ $ref: "#/components/parameters/TenantHeader" }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [code, name]
+              properties:
+                code: { type: string }
+                name: { type: string }
+                address: { type: string }
+                phone: { type: string }
+                email: { type: string }
+                is_headquarters: { type: boolean }
+      responses:
+        "201":
+          description: Branch created
+  /identity/branches/{id}:
+    patch:
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - $ref: "#/components/parameters/TenantHeader"
+        - in: path
+          name: id
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [is_active]
+              properties:
+                is_active: { type: boolean }
+      responses:
+        "200":
+          description: Updated
+  /identity/members:
+    get:
+      security: [{ bearerAuth: [] }]
+      parameters: [{ $ref: "#/components/parameters/TenantHeader" }]
+      responses:
+        "200":
+          description: Members
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: array
+                    items: { $ref: "#/components/schemas/TenantMember" }
+    post:
+      security: [{ bearerAuth: [] }]
+      parameters: [{ $ref: "#/components/parameters/TenantHeader" }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, role_id]
+              properties:
+                email: { type: string }
+                full_name: { type: string }
+                role_id: { type: string, format: uuid }
+      responses:
+        "201":
+          description: Member added
+  /identity/roles:
+    get:
+      security: [{ bearerAuth: [] }]
+      parameters: [{ $ref: "#/components/parameters/TenantHeader" }]
+      responses:
+        "200":
+          description: Roles
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: array
+                    items: { $ref: "#/components/schemas/Role" }
+  /admin/bootstrap:
+    post:
+      security: [{ bearerAuth: [] }]
+      responses:
+        "200":
+          description: Bootstrapped
+  /admin/overview:
+    get:
+      security: [{ bearerAuth: [] }]
+      responses:
+        "200":
+          description: SaaS Overview KPIs
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: "#/components/schemas/AdminOverview" }
+  /admin/tenants:
+    get:
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - in: query
+          name: page
+          schema: { type: integer }
+        - in: query
+          name: page_size
+          schema: { type: integer }
+        - in: query
+          name: q
+          schema: { type: string }
+        - in: query
+          name: status
+          schema: { type: string }
+      responses:
+        "200":
+          description: Paginated platform tenants
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: object
+                    required: [items, total, page, page_size]
+                    properties:
+                      items:
+                        type: array
+                        items: { $ref: "#/components/schemas/SuperAdminTenant" }
+                      total: { type: integer }
+                      page: { type: integer }
+                      page_size: { type: integer }
+  /admin/tenants/{id}/modules:
+    patch:
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [overrides]
+              properties:
+                overrides:
+                  type: object
+                  additionalProperties: { type: boolean }
+      responses:
+        "200":
+          description: Module overrides updated
+  /admin/tenants/{id}/status:
+    patch:
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                status: { type: string, enum: [active, trial, suspended, archived] }
+                extend_trial_days: { type: integer }
+                reason: { type: string }
+      responses:
+        "200":
+          description: Status updated
+  /admin/tenants/{id}/impersonate:
+    post:
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "200":
+          description: Impersonation token generated
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: "#/components/schemas/AuthResponse" }
+  /admin/plans:
+    get:
+      security: [{ bearerAuth: [] }]
+      responses:
+        "200":
+          description: Plans list
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: array
+                    items: { $ref: "#/components/schemas/Plan" }
+    post:
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [code, name, monthly_price_cents, annual_price_cents, max_users, max_branches, max_employees, max_products, included_modules]
+              properties:
+                code: { type: string }
+                name: { type: string }
+                description: { type: string }
+                monthly_price_cents: { type: integer }
+                annual_price_cents: { type: integer }
+                max_users: { type: integer }
+                max_branches: { type: integer }
+                max_employees: { type: integer }
+                max_products: { type: integer }
+                included_modules:
+                  type: array
+                  items: { type: string }
+                is_active: { type: boolean }
+      responses:
+        "201":
+          description: Plan saved
+  /admin/plans/{id}:
+    patch:
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [code, name, monthly_price_cents, annual_price_cents, max_users, max_branches, max_employees, max_products, included_modules]
+              properties:
+                code: { type: string }
+                name: { type: string }
+                description: { type: string }
+                monthly_price_cents: { type: integer }
+                annual_price_cents: { type: integer }
+                max_users: { type: integer }
+                max_branches: { type: integer }
+                max_employees: { type: integer }
+                max_products: { type: integer }
+                included_modules:
+                  type: array
+                  items: { type: string }
+                is_active: { type: boolean }
+      responses:
+        "200":
+          description: Plan updated
+  /admin/billing:
+    get:
+      security: [{ bearerAuth: [] }]
+      responses:
+        "200":
+          description: Billing events
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: array
+                    items: { $ref: "#/components/schemas/BillingEvent" }
+  /admin/health:
+    get:
+      security: [{ bearerAuth: [] }]
+      responses:
+        "200":
+          description: System health metrics
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: "#/components/schemas/SystemHealth" }
+  /admin/invoices:
+    get:
+      security: [{ bearerAuth: [] }]
+      responses:
+        "200":
+          description: Subscription invoices across tenants
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: array
+                    items: { $ref: "#/components/schemas/AdminSubscriptionInvoice" }
+  /admin/invoices/{id}/approve:
+    post:
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "200":
+          description: Invoice approved and tenant activated
+  /admin/invoices/{id}/reject:
+    post:
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "200":
+          description: Invoice rejected
+  /billing/status:
+    get:
+      security: [{ bearerAuth: [] }]
+      parameters: [{ $ref: "#/components/parameters/TenantHeader" }]
+      responses:
+        "200":
+          description: Current subscription status, plans, and invoices
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: "#/components/schemas/BillingStatusResponse" }
+  /billing/checkout:
+    post:
+      security: [{ bearerAuth: [] }]
+      parameters: [{ $ref: "#/components/parameters/TenantHeader" }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [plan_id, billing_cycle, payment_method]
+              properties:
+                plan_id: { type: string, format: uuid }
+                billing_cycle: { type: string, enum: [monthly, yearly] }
+                payment_method: { type: string, enum: [gateway, bank_transfer] }
+                receipt_url: { type: string }
+      responses:
+        "201":
+          description: Invoice created
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: object
+                    required: [invoice]
+                    properties:
+                      invoice: { $ref: "#/components/schemas/SubscriptionInvoice" }
+                      checkout_url: { type: string }
+  /billing/webhook:
+    post:
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [invoice_id, event]
+              properties:
+                invoice_id: { type: string, format: uuid }
+                event: { type: string }
+      responses:
+        "200":
+          description: Payment processed
+  /accounting/accounts:
+    get:
+      security: [{ bearerAuth: [] }]
+      parameters: [{ $ref: "#/components/parameters/TenantHeader" }]
+      responses:
+        "200":
+          description: Accounts
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: array
+                    items: { $ref: "#/components/schemas/Account" }
+    post:
+      security: [{ bearerAuth: [] }]
+      parameters: [{ $ref: "#/components/parameters/TenantHeader" }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [code, name, type]
+              properties:
+                code: { type: string }
+                name: { type: string }
+                type: { type: string, enum: [asset, liability, equity, revenue, expense] }
+      responses:
+        "201":
+          description: Created
+  /accounting/vouchers:
+    get:
+      security: [{ bearerAuth: [] }]
+      parameters: [{ $ref: "#/components/parameters/TenantHeader" }]
+      responses:
+        "200":
+          description: Vouchers
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: array
+                    items: { $ref: "#/components/schemas/Voucher" }
+    post:
+      security: [{ bearerAuth: [] }]
+      parameters: [{ $ref: "#/components/parameters/TenantHeader" }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [voucher_no, entry_date, lines]
+              properties:
+                voucher_no: { type: string }
+                entry_date: { type: string }
+                description: { type: string }
+                lines:
+                  type: array
+                  items:
+                    type: object
+                    required: [account_id, debit_cents, credit_cents]
+                    properties:
+                      account_id: { type: string, format: uuid }
+                      debit_cents: { type: integer }
+                      credit_cents: { type: integer }
+                      memo: { type: string }
+      responses:
+        "201":
+          description: Created
+  /hrm/employees:
+    get:
+      security: [{ bearerAuth: [] }]
+      parameters: [{ $ref: "#/components/parameters/TenantHeader" }]
+      responses:
+        "200":
+          description: Employees
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: array
+                    items: { $ref: "#/components/schemas/Employee" }
+    post:
+      security: [{ bearerAuth: [] }]
+      parameters: [{ $ref: "#/components/parameters/TenantHeader" }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [employee_code, full_name, email, base_salary_cents]
+              properties:
+                employee_code: { type: string }
+                full_name: { type: string }
+                email: { type: string }
+                designation: { type: string }
+                base_salary_cents: { type: integer }
+      responses:
+        "201":
+          description: Created
+  /hrm/payroll:
+    get:
+      security: [{ bearerAuth: [] }]
+      parameters: [{ $ref: "#/components/parameters/TenantHeader" }]
+      responses:
+        "200":
+          description: Payroll runs
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: array
+                    items: { $ref: "#/components/schemas/PayrollRun" }
+    post:
+      security: [{ bearerAuth: [] }]
+      parameters: [{ $ref: "#/components/parameters/TenantHeader" }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [period_start, period_end]
+              properties:
+                period_start: { type: string }
+                period_end: { type: string }
+      responses:
+        "201":
+          description: Created
+  /inventory/warehouses:
+    get:
+      security: [{ bearerAuth: [] }]
+      parameters: [{ $ref: "#/components/parameters/TenantHeader" }]
+      responses:
+        "200":
+          description: Warehouses
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: array
+                    items: { $ref: "#/components/schemas/Warehouse" }
+  /inventory/products:
+    get:
+      security: [{ bearerAuth: [] }]
+      parameters: [{ $ref: "#/components/parameters/TenantHeader" }]
+      responses:
+        "200":
+          description: Products
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: array
+                    items: { $ref: "#/components/schemas/Product" }
+    post:
+      security: [{ bearerAuth: [] }]
+      parameters: [{ $ref: "#/components/parameters/TenantHeader" }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [sku, name, unit_price_cents, cost_price_cents]
+              properties:
+                sku: { type: string }
+                name: { type: string }
+                unit: { type: string }
+                unit_price_cents: { type: integer }
+                cost_price_cents: { type: integer }
+                reorder_level: { type: integer }
+      responses:
+        "201":
+          description: Created
+  /inventory/movements:
+    get:
+      security: [{ bearerAuth: [] }]
+      parameters: [{ $ref: "#/components/parameters/TenantHeader" }]
+      responses:
+        "200":
+          description: Movements
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: array
+                    items: { $ref: "#/components/schemas/StockMovement" }
+    post:
+      security: [{ bearerAuth: [] }]
+      parameters: [{ $ref: "#/components/parameters/TenantHeader" }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [warehouse_id, product_id, type, quantity]
+              properties:
+                warehouse_id: { type: string, format: uuid }
+                product_id: { type: string, format: uuid }
+                type: { type: string, enum: [in, out, adjustment] }
+                quantity: { type: integer }
+                reference: { type: string }
+                notes: { type: string }
+      responses:
+        "201":
+          description: Recorded
