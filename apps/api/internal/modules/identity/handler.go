@@ -997,6 +997,22 @@ func bootstrapTenantTx(ctx context.Context, tx pgx.Tx, tenantID, ownerUserID uui
 		return err
 	}
 
+	// Grant default module permissions to each built-in system role.
+	if _, err := tx.Exec(ctx, `
+		INSERT INTO role_permissions (role_id, permission_id)
+		SELECT r.id, p.id
+		FROM roles r
+		JOIN permissions p ON (
+			(r.name = 'Accountant' AND (p.module = 'accounting' OR p.code = 'identity.users.read'))
+			OR (r.name = 'HR Manager' AND (p.module = 'hrm' OR p.code = 'identity.users.read'))
+			OR (r.name = 'Warehouse Manager' AND (p.module = 'inventory' OR p.code = 'identity.users.read'))
+		)
+		WHERE r.tenant_id = $1
+		ON CONFLICT DO NOTHING
+	`, tenantID); err != nil {
+		return err
+	}
+
 	if _, err := tx.Exec(ctx, `
 		INSERT INTO tenant_memberships (tenant_id, user_id, role_id, status)
 		VALUES ($1, $2, $3, 'active')

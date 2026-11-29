@@ -52,7 +52,7 @@ services:
       REDIS_URL: redis://redis:6379/0
       JWT_ACCESS_SECRET: change-me-in-production-access
       JWT_REFRESH_SECRET: change-me-in-production-refresh
-      CORS_ALLOW_ORIGINS: http://localhost:3000
+      CORS_ALLOW_ORIGINS: http://localhost:3000,http://admin.localhost:3000,http://apex.localhost:3000
     ports:
       - "8088:8080"
 

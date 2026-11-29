@@ -2,6 +2,7 @@ package httpx
 
 import (
 	"net/http"
+	"strings"
 
 	"github.com/gin-gonic/gin"
 )
@@ -44,6 +45,8 @@ func CORS(allowOrigins []string) gin.HandlerFunc {
 			c.Header("Access-Control-Allow-Origin", origin)
 		} else if _, wildcard := allowed["*"]; wildcard {
 			c.Header("Access-Control-Allow-Origin", "*")
+		} else if isLocalhostSubdomainOrigin(origin) {
+			c.Header("Access-Control-Allow-Origin", origin)
 		}
 		c.Header("Access-Control-Allow-Credentials", "true")
 		c.Header("Access-Control-Allow-Headers", "Authorization, Content-Type, X-Tenant-ID, X-Request-ID")
@@ -55,5 +58,14 @@ func CORS(allowOrigins []string) gin.HandlerFunc {
 		}
 		c.Next()
 	}
+}
+
+func isLocalhostSubdomainOrigin(origin string) bool {
+	if origin == "" {
+		return false
+	}
+	trimmed := strings.TrimPrefix(strings.TrimPrefix(origin, "http://"), "https://")
+	host := strings.Split(trimmed, ":")[0]
+	return host == "localhost" || strings.HasSuffix(host, ".localhost")
 }
 
